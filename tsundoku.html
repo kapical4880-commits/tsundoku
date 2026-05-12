@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="積ん読管理">
+<title>📚 積ん読管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  background: #F7F5F0;
+  color: #1a1a1a;
+  min-height: 100dvh;
+  padding-bottom: 2rem;
+}
+
+header {
+  background: white;
+  border-bottom: 0.5px solid #e0ddd6;
+  padding: 1rem 1.25rem 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+header h1 { font-size: 20px; font-weight: 600; }
+header p { font-size: 12px; color: #888; margin-top: 2px; }
+
+.app { max-width: 600px; margin: 0 auto; padding: 1rem; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 1.25rem;
+}
+.stat {
+  background: white;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  border: 0.5px solid #e8e5de;
+}
+.stat-num { font-size: 24px; font-weight: 600; }
+.stat-label { font-size: 11px; color: #888; margin-top: 2px; }
+.stat-tsundoku .stat-num { color: #993C1D; }
+.stat-reading .stat-num { color: #185FA5; }
+.stat-done .stat-num { color: #0F6E56; }
+
+.add-btn {
+  width: 100%;
+  padding: 12px;
+  background: #E1F5EE;
+  color: #085041;
+  border: 0.5px solid #5DCAA5;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.add-btn:active { opacity: 0.75; }
+
+/* Form */
+.form-card {
+  background: white;
+  border: 0.5px solid #e0ddd6;
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  display: none;
+}
+.form-card.open { display: block; }
+.form-row { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: #666; margin-bottom: 5px; display: block; font-weight: 500; }
+.form-row input,
+.form-row select,
+.form-row textarea {
+  width: 100%;
+  font-size: 15px;
+  padding: 10px 12px;
+  border: 0.5px solid #ccc;
+  border-radius: 10px;
+  background: white;
+  color: #1a1a1a;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.form-row textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus {
+  outline: none;
+  border-color: #1D9E75;
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+}
+
+.stars-input { display: flex; gap: 8px; margin-top: 4px; }
+.star-btn {
+  font-size: 26px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  line-height: 1;
+  opacity: 0.25;
+  transition: opacity 0.15s;
+  padding: 2px;
+}
+.star-btn.on { opacity: 1; }
+
+.form-actions { display: flex; gap: 8px; margin-top: 14px; }
+.btn-save {
+  flex: 1;
+  padding: 12px;
+  background: #1D9E75;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-save:active { background: #0F6E56; }
+.btn-cancel {
+  padding: 12px 16px;
+  background: none;
+  border: 0.5px solid #ccc;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #666;
+}
+
+/* Filter */
+.filter-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+.filter-chip {
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 999px;
+  border: 0.5px solid #ccc;
+  background: white;
+  cursor: pointer;
+  color: #666;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.filter-chip.active {
+  background: #1a1a1a;
+  color: white;
+  border-color: #1a1a1a;
+  font-weight: 500;
+}
+
+/* Books */
+.book-list { display: flex; flex-direction: column; gap: 10px; }
+.book-card {
+  background: white;
+  border: 0.5px solid #e0ddd6;
+  border-radius: 14px;
+  padding: 14px;
+}
+.book-top { display: flex; gap: 12px; align-items: flex-start; }
+.book-icon {
+  width: 42px;
+  height: 56px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.book-main { flex: 1; min-width: 0; }
+.book-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.book-author { font-size: 12px; color: #888; margin-top: 2px; }
+.book-meta { display: flex; align-items: center; gap: 7px; margin-top: 7px; flex-wrap: wrap; }
+
+.status-badge {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.badge-tsundoku { background: #FAECE7; color: #993C1D; }
+.badge-reading { background: #E6F1FB; color: #185FA5; }
+.badge-done { background: #E1F5EE; color: #085041; }
+
+.book-stars { font-size: 13px; color: #EF9F27; letter-spacing: 1px; }
+.book-date { font-size: 11px; color: #aaa; }
+
+.book-note {
+  font-size: 13px;
+  color: #555;
+  margin-top: 8px;
+  border-top: 0.5px solid #eee;
+  padding-top: 8px;
+  line-height: 1.6;
+}
+
+.book-actions { display: flex; gap: 6px; margin-top: 10px; }
+.btn-action {
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 0.5px solid #ddd;
+  background: #f8f8f8;
+  cursor: pointer;
+  color: #555;
+}
+.btn-action.edit { color: #185FA5; border-color: #85B7EB; background: #F0F6FD; }
+.btn-action.del { color: #993C1D; border-color: #F0997B; background: #FDF4F1; }
+
+.empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #aaa;
+  font-size: 14px;
+  line-height: 2;
+}
+
+/* Modal overlay */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 100;
+  align-items: flex-end;
+  justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: 20px 20px 0 0;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-handle {
+  width: 40px;
+  height: 4px;
+  background: #ddd;
+  border-radius: 2px;
+  margin: 0 auto 1.25rem;
+}
+.modal h2 { font-size: 17px; font-weight: 600; margin-bottom: 1.25rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 積ん読管理</h1>
+  <p>本との出会いをぜんぶ記録しよう</p>
+</header>
+
+<div class="app">
+  <div class="stats" id="stats"></div>
+
+  <button class="add-btn" onclick="openModal()">
+    <span style="font-size:18px">＋</span> 本を追加する
+  </button>
+
+  <div class="filter-bar">
+    <button class="filter-chip active" onclick="setFilter('all', this)">すべて</button>
+    <button class="filter-chip" onclick="setFilter('tsundoku', this)">積ん読</button>
+    <button class="filter-chip" onclick="setFilter('reading', this)">読書中</button>
+    <button class="filter-chip" onclick="setFilter('done', this)">読了</button>
+  </div>
+
+  <div class="book-list" id="bookList"></div>
+</div>
+
+<!-- 追加・編集モーダル -->
+<div class="overlay" id="overlay" onclick="overlayClose(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modalTitle">本を追加</h2>
+    <div class="form-row">
+      <label class="form-label">タイトル *</label>
+      <input type="text" id="f-title" placeholder="本のタイトル">
+    </div>
+    <div class="form-row">
+      <label class="form-label">著者</label>
+      <input type="text" id="f-author" placeholder="著者名">
+    </div>
+    <div class="form-row">
+      <label class="form-label">ステータス</label>
+      <select id="f-status" onchange="onStatusChange()">
+        <option value="tsundoku">積ん読（未読）</option>
+        <option value="reading">読書中</option>
+        <option value="done">読了</option>
+      </select>
+    </div>
+    <div class="form-row" id="dateRow" style="display:none">
+      <label class="form-label">読了日</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="form-row">
+      <label class="form-label">評価</label>
+      <div class="stars-input">
+        <button class="star-btn" onclick="setStar(1)">★</button>
+        <button class="star-btn" onclick="setStar(2)">★</button>
+        <button class="star-btn" onclick="setStar(3)">★</button>
+        <button class="star-btn" onclick="setStar(4)">★</button>
+        <button class="star-btn" onclick="setStar(5)">★</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">感想・メモ</label>
+      <textarea id="f-note" placeholder="感想、気になった言葉など…"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-save" onclick="saveBook()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var books = JSON.parse(localStorage.getItem('tsundoku_v1') || '[]');
+var editId = null;
+var starVal = 0;
+var currentFilter = 'all';
+
+function save() { localStorage.setItem('tsundoku_v1', JSON.stringify(books)); }
+
+function renderStats() {
+  var t = books.filter(function(b){ return b.status === 'tsundoku'; }).length;
+  var r = books.filter(function(b){ return b.status === 'reading'; }).length;
+  var d = books.filter(function(b){ return b.status === 'done'; }).length;
+  document.getElementById('stats').innerHTML =
+    '<div class="stat stat-tsundoku"><div class="stat-num">' + t + '</div><div class="stat-label">積ん読</div></div>' +
+    '<div class="stat stat-reading"><div class="stat-num">' + r + '</div><div class="stat-label">読書中</div></div>' +
+    '<div class="stat stat-done"><div class="stat-num">' + d + '</div><div class="stat-label">読了</div></div>';
+}
+
+function statusLabel(s) {
+  return s === 'tsundoku' ? '積ん読' : s === 'reading' ? '読書中' : '読了';
+}
+function statusClass(s) {
+  return s === 'tsundoku' ? 'badge-tsundoku' : s === 'reading' ? 'badge-reading' : 'badge-done';
+}
+function bookBg(s) {
+  return s === 'reading' ? '#E6F1FB' : s === 'done' ? '#E1F5EE' : '#FAECE7';
+}
+function starsStr(n) {
+  if (!n) return '';
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderBooks() {
+  var list = currentFilter === 'all' ? books : books.filter(function(b){ return b.status === currentFilter; });
+  var el = document.getElementById('bookList');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">📖<br>まだ本がありません<br>追加してみましょう！</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(b) {
+    return '<div class="book-card">' +
+      '<div class="book-top">' +
+        '<div class="book-icon" style="background:' + bookBg(b.status) + '">📖</div>' +
+        '<div class="book-main">' +
+          '<div class="book-title">' + esc(b.title) + '</div>' +
+          (b.author ? '<div class="book-author">' + esc(b.author) + '</div>' : '') +
+          '<div class="book-meta">' +
+            '<span class="status-badge ' + statusClass(b.status) + '">' + statusLabel(b.status) + '</span>' +
+            (b.stars ? '<span class="book-stars">' + starsStr(b.stars) + '</span>' : '') +
+            (b.date ? '<span class="book-date">読了 ' + esc(b.date) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      (b.note ? '<div class="book-note">' + esc(b.note) + '</div>' : '') +
+      '<div class="book-actions">' +
+        '<button class="btn-action edit" onclick="editBook(\'' + b.id + '\')">編集</button>' +
+        '<button class="btn-action del" onclick="deleteBook(\'' + b.id + '\')">削除</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function render() { renderStats(); renderBooks(); }
+
+function openModal() {
+  editId = null; starVal = 0; updateStars();
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-author').value = '';
+  document.getElementById('f-status').value = 'tsundoku';
+  document.getElementById('f-date').value = '';
+  document.getElementById('f-note').value = '';
+  document.getElementById('dateRow').style.display = 'none';
+  document.getElementById('modalTitle').textContent = '本を追加';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editId = null;
+}
+
+function overlayClose(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+function onStatusChange() {
+  var s = document.getElementById('f-status').value;
+  document.getElementById('dateRow').style.display = s === 'done' ? 'block' : 'none';
+}
+
+function setStar(v) {
+  starVal = (starVal === v) ? 0 : v;
+  updateStars();
+}
+function updateStars() {
+  var btns = document.querySelectorAll('.star-btn');
+  btns.forEach(function(b, i) {
+    b.classList.toggle('on', i < starVal);
+  });
+}
+
+function saveBook() {
+  var title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('タイトルを入力してください'); return; }
+  var status = document.getElementById('f-status').value;
+  var book = {
+    id: editId || Date.now().toString(),
+    title: title,
+    author: document.getElementById('f-author').value.trim(),
+    status: status,
+    date: status === 'done' ? document.getElementById('f-date').value : '',
+    stars: starVal,
+    note: document.getElementById('f-note').value.trim(),
+    created: editId ? (books.find(function(b){ return b.id === editId; }) || {}).created || Date.now() : Date.now()
+  };
+  if (editId) {
+    books = books.map(function(b) { return b.id === editId ? book : b; });
+  } else {
+    books.unshift(book);
+  }
+  save(); closeModal(); render();
+}
+
+function editBook(id) {
+  var b = books.find(function(x){ return x.id === id; });
+  if (!b) return;
+  editId = id; starVal = b.stars || 0; updateStars();
+  document.getElementById('f-title').value = b.title;
+  document.getElementById('f-author').value = b.author || '';
+  document.getElementById('f-status').value = b.status;
+  document.getElementById('f-date').value = b.date || '';
+  document.getElementById('dateRow').style.display = b.status === 'done' ? 'block' : 'none';
+  document.getElementById('f-note').value = b.note || '';
+  document.getElementById('modalTitle').textContent = '本を編集';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function deleteBook(id) {
+  if (!confirm('この本を削除しますか？')) return;
+  books = books.filter(function(b){ return b.id !== id; });
+  save(); render();
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  renderBooks();
+}
+
+render();
+</script>
+</body>
+</html>
